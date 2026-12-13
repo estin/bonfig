@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # flake.nix pins every tool that `just ci` calls.
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
 
       - name: just ci
         run: nix develop --command just ci
