@@ -3,7 +3,7 @@ members = ["bonfig-macros"]
 
 # `just release` bumps this version and the bonfig-macros pin with `cargo set-version`.
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/estin/bonfig"
@@ -23,7 +23,7 @@ description = "Layered app configuration on figment: defaults, files, and env va
 
 [dependencies]
 bon = "3"
-bonfig-macros = { version = "=0.1.0", path = "bonfig-macros" }
+bonfig-macros = { version = "=0.2.0", path = "bonfig-macros" }
 figment = "0.11"
 serde = { version = "1", features = ["derive"] }
 tracing = { version = "0.1", optional = true }
