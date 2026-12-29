@@ -1,5 +1,5 @@
 //! Every example in the "Lists and nested objects" section of README.md.
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::result_large_err)] // Jail closures return figment::Error
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::collections::BTreeMap;
 

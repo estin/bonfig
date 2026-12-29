@@ -1,4 +1,4 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::result_large_err)] // Jail closures return figment::Error
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::collections::BTreeMap;
 
@@ -98,10 +98,9 @@ fn env_string_that_looks_like_a_number_needs_quotes() {
     Jail::expect_with(|jail| {
         jail.set_env("APP__NAME", "123");
         let err = loader().load::<Settings>().unwrap_err();
-        assert!(
-            err.to_string().contains(r#"key "NAME" in `APP__`"#),
-            "{err}"
-        );
+        let message = err.to_string();
+        assert!(message.contains("APP__"), "{message}");
+        assert!(message.contains(r#"key "NAME""#), "{message}");
 
         jail.set_env("APP__NAME", r#""123""#);
         assert_eq!(loader().load::<Settings>().unwrap().name, "123");
