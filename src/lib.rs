@@ -24,7 +24,7 @@ pub use serde;
 pub use bonfig_macros::settings;
 
 /// A figment error: it names the key and its source (file path or env var).
-pub type Error = Box<figment::Error>;
+pub type Error = figment::Error;
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 /// Loads configuration in layers, from low to high priority:
@@ -92,7 +92,7 @@ impl Loader {
             .fold(Figment::from(Serialized::defaults(base)), |figment, key| {
                 figment.merge(sources.focus(key))
             });
-        Ok(figment.extract()?)
+        figment.extract()
     }
 
     /// All layers over `base`, for extra providers such as CLI flags.
@@ -106,16 +106,14 @@ impl Loader {
         for path in &self.files {
             // shortcut: an unreadable parent directory also skips the file, match on fs::metadata errors if that must fail
             if path.is_file() {
-                figment = merge_file(figment, path)?;
+                figment = merge_file(figment, path, false)?;
             }
         }
         if let Some(path) = self.named_file() {
             if !path.is_file() {
-                return Err(Box::new(
-                    format!("configuration file not found: {}", path.display()).into(),
-                ));
+                return Err(format!("configuration file not found: {}", path.display()).into());
             }
-            figment = merge_file(figment, &path)?;
+            figment = merge_file(figment, &path, true)?;
         }
         if let Some(prefix) = &self.env_prefix {
             figment = figment.merge(Env::prefixed(&format!("{prefix}__")).split("__"));
@@ -139,7 +137,7 @@ impl Loader {
     not(any(feature = "toml", feature = "json", feature = "yaml")),
     allow(unused_variables, clippy::needless_pass_by_value)
 )]
-fn merge_file(figment: Figment, path: &Path) -> Result<Figment> {
+fn merge_file(figment: Figment, path: &Path, required: bool) -> Result<Figment> {
     #[cfg(feature = "tracing")]
     tracing::info!(path = %path.display(), "merge configuration file");
     let ext = path
@@ -147,24 +145,28 @@ fn merge_file(figment: Figment, path: &Path) -> Result<Figment> {
         .and_then(|ext| ext.to_str())
         .unwrap_or_default()
         .to_ascii_lowercase();
-    // file_exact: file() searches parent directories for a relative path.
+    // search(false): file() searches parent directories for a relative path by default.
     match ext.as_str() {
         #[cfg(feature = "toml")]
-        "toml" => return Ok(figment.merge(Toml::file_exact(path))),
+        "toml" => {
+            return Ok(figment.merge(Toml::file(path).search(false).required(required)));
+        }
         #[cfg(feature = "json")]
-        "json" => return Ok(figment.merge(Json::file_exact(path))),
+        "json" => {
+            return Ok(figment.merge(Json::file(path).search(false).required(required)));
+        }
         #[cfg(feature = "yaml")]
-        "yaml" | "yml" => return Ok(figment.merge(Yaml::file_exact(path))),
+        "yaml" | "yml" => {
+            return Ok(figment.merge(Yaml::file(path).search(false).required(required)));
+        }
         _ => {}
     }
-    Err(Box::new(
-        format!(
-            "unsupported configuration file: {}. Use .toml, .json or .yaml \
-             with the bonfig feature of the same name",
-            path.display()
-        )
-        .into(),
-    ))
+    Err(format!(
+        "unsupported configuration file: {}. Use .toml, .json or .yaml \
+         with the bonfig feature of the same name",
+        path.display()
+    )
+    .into())
 }
 
 /// Builds a configuration from one source over `Self::default()`.
@@ -199,9 +201,9 @@ pub trait FromSource: Sized {
 
 impl<T: Default + Serialize + DeserializeOwned> FromSource for T {
     fn from_provider(provider: impl Provider) -> Result<Self> {
-        Ok(Figment::from(Serialized::defaults(Self::default()))
+        Figment::from(Serialized::defaults(Self::default()))
             .merge(provider)
-            .extract()?)
+            .extract()
     }
 }
 
@@ -211,9 +213,9 @@ pub fn patch<T>(base: &T, changes: impl Serialize) -> Result<T>
 where
     T: Serialize + DeserializeOwned,
 {
-    Ok(Figment::from(Serialized::defaults(base))
+    Figment::from(Serialized::defaults(base))
         .merge(Serialized::defaults(changes))
-        .extract()?)
+        .extract()
 }
 
 /// `$XDG_CONFIG_HOME/{app}/config.toml`, else `$HOME/.config/{app}/config.toml`.

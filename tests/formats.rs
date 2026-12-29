@@ -1,4 +1,4 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::result_large_err)] // Jail closures return figment::Error
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use bonfig::serde::{Deserialize, Serialize};
 use bonfig::{FromSource as _, Loader, bon::Builder};

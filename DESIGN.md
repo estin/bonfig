@@ -114,8 +114,8 @@ API.
 3. The focus cascade is an explicit `Loader::load_focused` call after `load`.
    `Default` reads no files and no environment variables. (6)
 4. A named file (`config_path` or `{PREFIX}_CONFIG_FILE`) must exist.
-   All files use `file_exact`, so bonfig does not search parent
-   directories. (2)
+   All files use `.search(false)`, so bonfig does not search parent
+   directories. The named file adds `.required(true)`. (2)
 5. `Secret<T>` prints `***` in `Debug`. With the `tracing` feature, `load`
    logs the result with `Debug` at `info`. (3)
 6. The `FromSource` trait builds a configuration from one source over
@@ -123,8 +123,8 @@ API.
    `from_json`, `from_yaml`. It reads no environment variables unless the
    source does (8). `patch` replaces the partial structs (5). A plain `Loader`
    struct replaces `SettingBuilder` (9).
-7. `bonfig::Error` is `Box<figment::Error>`. A `figment::Error` is large, and
-   clippy warns about `result_large_err` without the box.
+7. `bonfig::Error` is `figment::Error`. Since figment 0.11, an error boxes its
+   own contents, so clippy does not warn about `result_large_err`.
 8. The file extension picks the format: `toml`, `json`, `yaml` or `yml`,
    each behind a Cargo feature. `toml` and `tracing` are default features.
    `Loader::figment(&base)` returns the `Figment` for other providers, such
