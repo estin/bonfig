@@ -65,6 +65,47 @@ fn builder_setters_take_str_and_path_like_values() {
     );
 }
 
+/// A type without `Default`: the builder default is the only source.
+#[derive(Debug, Clone, PartialEq, bonfig::serde::Serialize, bonfig::serde::Deserialize)]
+struct NoDefault(String);
+
+/// No field has a `#[serde(default)]`: the container default of the macro
+/// takes every missing field from the builder.
+#[bonfig::settings]
+#[derive(Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct WithBuilderDefaults {
+    #[builder(default = "localhost")]
+    gateway_host: String,
+    #[builder(default = 5432)]
+    gateway_port: u16,
+    #[builder(default = NoDefault("x".to_owned()))]
+    no_default: NoDefault,
+    nested: Nested,
+}
+
+#[bonfig::settings]
+#[derive(Debug, Clone, PartialEq)]
+struct Nested {
+    #[builder(default = "console")]
+    namespace_root: String,
+}
+
+#[test]
+fn missing_fields_take_the_builder_default() {
+    let s = WithBuilderDefaults::from_toml("").unwrap();
+    assert_eq!(s.gateway_host, "localhost");
+    assert_eq!(s.gateway_port, 5432);
+    assert_eq!(s.no_default, NoDefault("x".to_owned()));
+    assert_eq!(s.nested.namespace_root, "console");
+    assert_eq!(s, WithBuilderDefaults::default());
+
+    // A field that the source names wins over the default.
+    let s = WithBuilderDefaults::from_toml("gateway_port = 1234").unwrap();
+    assert_eq!(s.gateway_port, 1234);
+    assert_eq!(s.gateway_host, "localhost");
+}
+
 #[test]
 fn partial_toml_with_extra_serde_attributes() {
     let s = Settings::from_toml(
